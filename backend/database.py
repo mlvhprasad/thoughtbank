@@ -1,5 +1,6 @@
 
 import sqlite3
+import json
 
 DATABASE_PATH = "data/thoughtbank.db"
 
@@ -7,6 +8,8 @@ DATABASE_PATH = "data/thoughtbank.db"
 def get_connection():
     connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+
     return connection
 
 
@@ -19,6 +22,15 @@ def create_tables():
             title TEXT NOT NULL,
             content TEXT NOT NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    connection.execute("""
+    CREATE TABLE IF NOT EXISTS note_embeddings (
+        note_id INTEGER PRIMARY KEY,
+        embedding TEXT NOT NULL,
+        FOREIGN KEY (note_id)
+            REFERENCES notes(id)
+            ON DELETE CASCADE
         )
     """)
 
@@ -94,3 +106,48 @@ def delete_note(note_id):
     connection.close()
 
     return deleted
+
+def save_embedding(note_id, embedding):
+    connection = get_connection()
+
+    connection.execute(
+        """
+        INSERT OR REPLACE INTO note_embeddings
+        (note_id, embedding)
+        VALUES (?, ?)
+        """,
+        (note_id, json.dumps(embedding))
+    )
+
+    connection.commit()
+    connection.close()
+
+
+def get_all_embeddings():
+    connection = get_connection()
+
+    embeddings = connection.execute(
+        "SELECT note_id, embedding FROM note_embeddings"
+    ).fetchall()
+
+    connection.close()
+
+    return [
+        {
+            "note_id": row["note_id"],
+            "embedding": json.loads(row["embedding"])
+        }
+        for row in embeddings
+    ]
+
+
+def delete_embedding(note_id):
+    connection = get_connection()
+
+    connection.execute(
+        "DELETE FROM note_embeddings WHERE note_id = ?",
+        (note_id,)
+    )
+
+    connection.commit()
+    connection.close()

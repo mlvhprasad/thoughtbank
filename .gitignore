@@ -1,10 +1,10 @@
-@"
+
 # Python
 __pycache__/
 *.py[cod]
-*.pyd
+*.pyo
 
-# Virtual environment
+# Virtual environments
 .venv/
 venv/
 
@@ -12,18 +12,20 @@ venv/
 .env
 .env.*
 
+# Local database and vector index
+data/*
+!data/.gitkeep
+
+# Logs
+*.log
+
 # IDE
 .vscode/
 .idea/
 
-# Test and cache files
-.pytest_cache/
-.mypy_cache/
+# Streamlit
+.streamlit/secrets.toml
 
-# Generated data and AI models
-data/*
-!data/.gitkeep
-*.faiss
-*.joblib
-*.pkl
-"@ | Set-Content .gitignore
+# OS files
+.DS_Store
+Thumbs.db
